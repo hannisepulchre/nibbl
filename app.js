@@ -2,9 +2,27 @@ const STORAGE_KEY = "nibbl_state_v1";
 const SCAN_HISTORY_KEY = "nibbl_scan_history_v1";
 const API_BASE = "https://nibbl-app.onrender.com";
 
-const DOGS = [
-  { id: "bailey", name: "Bailey", slots: ["morning", "noon", "evening"] },
-  { id: "bruno", name: "Bruno", slots: ["morning", "noon", "evening"] },
+const DEFAULT_DOGS = [
+  {
+    id: "bailey",
+    name: "Bailey",
+    breed: "",
+    birthday: "",
+    weightKg: "",
+    allergies: "",
+    notes: "",
+    slots: ["morning", "noon", "evening"],
+  },
+  {
+    id: "bruno",
+    name: "Bruno",
+    breed: "",
+    birthday: "",
+    weightKg: "",
+    allergies: "",
+    notes: "",
+    slots: ["morning", "noon", "evening"],
+  },
 ];
 
 const FOOD_TYPES = [
@@ -62,9 +80,7 @@ async function loadSafetyGuide() {
       safetyGuideItems = data;
       renderSafetyList(document.getElementById("safety-search")?.value || "");
     }
-  } catch (_) {
-    // Fallback silently to built-in SAFETY_GUIDE
-  }
+  } catch (_) {}
 }
 
 const ACTION_TIPS = {
@@ -93,18 +109,57 @@ function getTodayStr() {
   return new Date().toISOString().slice(0, 10);
 }
 
+function slugifyId(name) {
+  const base = String(name || "dog")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `${base || "dog"}-${Date.now().toString(36)}`;
+}
+
+function calcAgeLabel(birthday) {
+  if (!birthday) return "";
+  const birth = new Date(`${birthday}T00:00:00`);
+  if (Number.isNaN(birth.getTime())) return "";
+  const now = new Date();
+  let months =
+    (now.getFullYear() - birth.getFullYear()) * 12 +
+    (now.getMonth() - birth.getMonth());
+  if (now.getDate() < birth.getDate()) months -= 1;
+  if (months < 0) return "";
+  if (months < 12) return `${months} mo`;
+  const years = Math.floor(months / 12);
+  const rem = months % 12;
+  return rem ? `${years}y ${rem}m` : `${years}y`;
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        logger: parsed.logger || "Me",
+        dogs: Array.isArray(parsed.dogs) ? parsed.dogs : DEFAULT_DOGS,
+        logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+        water: parsed.water || {},
+      };
+    }
   } catch (_) {}
-  return { logger: "Me", logs: [], water: {} };
+  return { logger: "Me", dogs: DEFAULT_DOGS, logs: [], water: {} };
 }
 
 let state = loadState();
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function getDogName(dogId) {
+  return (
+    state.dogs.find((d) => d.id === dogId)?.name ||
+    String(dogId || "").toUpperCase()
+  );
 }
 
 function loadScanHistory() {
@@ -147,7 +202,10 @@ function renderHeader() {
   const properCount = state.logs.filter(
     (l) => l.date === today && l.foodType === "dog_food",
   ).length;
-  const totalSlots = DOGS.reduce((sum, d) => sum + d.slots.length, 0);
+  const totalSlots = state.dogs.reduce(
+    (sum, d) => sum + (d.slots?.length || 3),
+    0,
+  );
   const summaryEl = document.getElementById("today-summary");
   if (summaryEl)
     summaryEl.textContent = `${properCount} / ${totalSlots} proper`;
@@ -182,29 +240,36 @@ function renderMeals() {
   if (!container) return;
   const today = getTodayStr();
 
-  container.innerHTML = DOGS.map((dog) =>
-    dog.slots
-      .map((slot) => {
-        const current = state.logs.find(
-          (l) => l.date === today && l.dogId === dog.id && l.slot === slot,
-        );
-        const buttons = FOOD_TYPES.map((ft) => {
-          const selected = current?.foodType === ft.id ? "is-selected" : "";
-          return `<button type="button" class="chip-btn ${selected}" data-dog="${dog.id}" data-slot="${slot}" data-food="${ft.id}">${ft.label}</button>`;
-        }).join("");
+  if (!state.dogs.length) {
+    container.innerHTML = `<p class="muted">No dog profiles yet. Open the Dogs tab to add one.</p>`;
+    return;
+  }
 
-        return `
-        <div class="slot-row">
-          <div class="row-between">
-            <span class="slot-title">${dog.name} · ${slot}</span>
-            <span class="muted">${current ? `${current.by} (${current.time})` : "Not logged"}</span>
+  container.innerHTML = state.dogs
+    .map((dog) =>
+      (dog.slots || ["morning", "noon", "evening"])
+        .map((slot) => {
+          const current = state.logs.find(
+            (l) => l.date === today && l.dogId === dog.id && l.slot === slot,
+          );
+          const buttons = FOOD_TYPES.map((ft) => {
+            const selected = current?.foodType === ft.id ? "is-selected" : "";
+            return `<button type="button" class="chip-btn ${selected}" data-dog="${dog.id}" data-slot="${slot}" data-food="${ft.id}">${ft.label}</button>`;
+          }).join("");
+
+          return `
+          <div class="slot-row">
+            <div class="row-between">
+              <span class="slot-title">${escapeHtml(dog.name)} · ${slot}</span>
+              <span class="muted">${current ? `${escapeHtml(current.by)} (${escapeHtml(current.time)})` : "Not logged"}</span>
+            </div>
+            <div class="row-gap">${buttons}</div>
           </div>
-          <div class="row-gap">${buttons}</div>
-        </div>
-      `;
-      })
-      .join(""),
-  ).join("");
+        `;
+        })
+        .join(""),
+    )
+    .join("");
 
   container.querySelectorAll(".chip-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -219,18 +284,25 @@ function renderWater() {
   const today = getTodayStr();
   const dayWater = state.water[today] || {};
 
-  container.innerHTML = DOGS.map((dog) => {
-    const count = dayWater[dog.id] || 0;
-    return `
-      <div class="row-between slot-row">
-        <div>
-          <strong>${dog.name}</strong>
-          <div class="muted">${count} refill${count === 1 ? "" : "s"} today</div>
+  if (!state.dogs.length) {
+    container.innerHTML = `<p class="muted">Add a dog profile to track water refills.</p>`;
+    return;
+  }
+
+  container.innerHTML = state.dogs
+    .map((dog) => {
+      const count = dayWater[dog.id] || 0;
+      return `
+        <div class="row-between slot-row">
+          <div>
+            <strong>${escapeHtml(dog.name)}</strong>
+            <div class="muted">${count} refill${count === 1 ? "" : "s"} today</div>
+          </div>
+          <button type="button" class="chip-btn" data-water-dog="${dog.id}">+ Refill</button>
         </div>
-        <button type="button" class="chip-btn" data-water-dog="${dog.id}">+ Refill</button>
-      </div>
-    `;
-  }).join("");
+      `;
+    })
+    .join("");
 
   container.querySelectorAll("[data-water-dog]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -240,6 +312,129 @@ function renderWater() {
       saveState();
       renderWater();
     });
+  });
+}
+
+function renderDogs() {
+  const listEl = document.getElementById("dogs-list");
+  if (!listEl) return;
+
+  if (!state.dogs.length) {
+    listEl.innerHTML = `<p class="muted">No profiles saved. Click "+ Add Dog" above.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = state.dogs
+    .map((dog) => {
+      const age = calcAgeLabel(dog.birthday);
+      const chips = [
+        dog.breed ? `Breed: ${dog.breed}` : "",
+        age ? `Age: ${age}` : "",
+        dog.weightKg ? `${dog.weightKg} kg` : "",
+        dog.allergies ? `Allergies: ${dog.allergies}` : "",
+      ]
+        .filter(Boolean)
+        .map((c) => `<span class="meta-chip">${escapeHtml(c)}</span>`)
+        .join("");
+
+      return `
+        <div class="slot-row">
+          <div class="row-between">
+            <strong>${escapeHtml(dog.name)}</strong>
+            <div class="row-gap">
+              <button type="button" class="btn-secondary btn-compact" data-edit-dog="${escapeHtml(dog.id)}">Edit</button>
+              <button type="button" class="btn-secondary btn-compact" data-delete-dog="${escapeHtml(dog.id)}">Remove</button>
+            </div>
+          </div>
+          ${chips ? `<div class="profile-meta">${chips}</div>` : ""}
+          ${dog.notes ? `<p class="muted">${escapeHtml(dog.notes)}</p>` : ""}
+        </div>
+      `;
+    })
+    .join("");
+
+  listEl.querySelectorAll("[data-edit-dog]").forEach((btn) => {
+    btn.addEventListener("click", () => openDogForm(btn.dataset.editDog));
+  });
+
+  listEl.querySelectorAll("[data-delete-dog]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.deleteDog;
+      state.dogs = state.dogs.filter((d) => d.id !== id);
+      saveState();
+      renderAll();
+    });
+  });
+}
+
+function openDogForm(dogId = "") {
+  const form = document.getElementById("dog-profile-form");
+  if (!form) return;
+
+  const dog = dogId ? state.dogs.find((d) => d.id === dogId) : null;
+  document.getElementById("dog-edit-id").value = dog ? dog.id : "";
+  document.getElementById("dog-name-input").value = dog ? dog.name : "";
+  document.getElementById("dog-breed-input").value = dog ? dog.breed || "" : "";
+  document.getElementById("dog-birthday-input").value = dog
+    ? dog.birthday || ""
+    : "";
+  document.getElementById("dog-weight-input").value = dog
+    ? dog.weightKg || ""
+    : "";
+  document.getElementById("dog-allergies-input").value = dog
+    ? dog.allergies || ""
+    : "";
+  document.getElementById("dog-notes-input").value = dog ? dog.notes || "" : "";
+
+  form.hidden = false;
+  document.getElementById("dog-name-input")?.focus();
+}
+
+function initDogProfiles() {
+  const toggleBtn = document.getElementById("toggle-dog-form-btn");
+  const cancelBtn = document.getElementById("cancel-dog-form-btn");
+  const form = document.getElementById("dog-profile-form");
+
+  toggleBtn?.addEventListener("click", () => openDogForm(""));
+  cancelBtn?.addEventListener("click", () => {
+    if (form) {
+      form.reset();
+      form.hidden = true;
+    }
+  });
+
+  form?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = document.getElementById("dog-name-input").value.trim();
+    if (!name) return;
+
+    const editId = document.getElementById("dog-edit-id").value.trim();
+    const payload = {
+      name,
+      breed: document.getElementById("dog-breed-input").value.trim(),
+      birthday: document.getElementById("dog-birthday-input").value,
+      weightKg: document.getElementById("dog-weight-input").value.trim(),
+      allergies: document.getElementById("dog-allergies-input").value.trim(),
+      notes: document.getElementById("dog-notes-input").value.trim(),
+    };
+
+    if (editId) {
+      const idx = state.dogs.findIndex((d) => d.id === editId);
+      if (idx >= 0) {
+        state.dogs[idx] = { ...state.dogs[idx], ...payload };
+      }
+    } else {
+      state.dogs.push({
+        id: slugifyId(name),
+        slots: ["morning", "noon", "evening"],
+        ...payload,
+      });
+    }
+
+    saveState();
+    form.reset();
+    form.hidden = true;
+    renderAll();
   });
 }
 
@@ -355,7 +550,7 @@ function renderHistory() {
       (log) => `
     <div class="slot-row">
       <div class="row-between">
-        <strong>${escapeHtml(log.dogId.toUpperCase())} · ${escapeHtml(log.slot)}</strong>
+        <strong>${escapeHtml(getDogName(log.dogId))} · ${escapeHtml(log.slot)}</strong>
         <span class="muted">${escapeHtml(log.date)} ${escapeHtml(log.time || "")}</span>
       </div>
       <div class="muted">Status: ${escapeHtml(log.foodType)} · By: ${escapeHtml(log.by || "Me")}</div>
@@ -552,6 +747,7 @@ function initBackup() {
       if (Array.isArray(parsed.logs)) {
         state = {
           logger: parsed.logger || "Me",
+          dogs: Array.isArray(parsed.dogs) ? parsed.dogs : DEFAULT_DOGS,
           logs: parsed.logs,
           water: parsed.water || {},
         };
@@ -574,6 +770,7 @@ function renderAll() {
   renderHeader();
   renderMeals();
   renderWater();
+  renderDogs();
   renderHistory();
   renderScanHistory();
 }
@@ -607,6 +804,7 @@ document.addEventListener("DOMContentLoaded", () => {
   );
 
   initTabs();
+  initDogProfiles();
   initBackup();
   loadSafetyGuide();
   renderSafetyList();

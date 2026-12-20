@@ -46,6 +46,69 @@
         </div>
       </section>
 
+      <!-- DOGS (Phase 1: Dynamic Profiles) -->
+      <section id="view-dogs" class="tab-panel" data-tab="dogs">
+        <div class="card">
+          <div class="row-between">
+            <h2 class="section-title">Dog Profiles</h2>
+            <button id="toggle-dog-form-btn" type="button" class="chip-btn is-selected">+ Add Dog</button>
+          </div>
+
+          <form id="dog-profile-form" class="stack mt-12" hidden>
+            <input id="dog-edit-id" type="hidden" />
+            <div class="row-gap">
+              <input
+                id="dog-name-input"
+                type="text"
+                class="input-full"
+                placeholder="Name (e.g., Bailey)"
+                required
+              />
+              <input
+                id="dog-breed-input"
+                type="text"
+                class="input-full"
+                placeholder="Breed (e.g., Aspín / Mixed)"
+              />
+            </div>
+            <div class="row-gap">
+              <input
+                id="dog-birthday-input"
+                type="date"
+                class="input-full"
+                aria-label="Birthday"
+              />
+              <input
+                id="dog-weight-input"
+                type="number"
+                step="0.1"
+                min="0"
+                class="input-full"
+                placeholder="Weight (kg)"
+              />
+            </div>
+            <input
+              id="dog-allergies-input"
+              type="text"
+              class="input-full"
+              placeholder="Allergies (e.g., chicken, dairy)"
+            />
+            <textarea
+              id="dog-notes-input"
+              class="input-full"
+              rows="2"
+              placeholder="Medical history or special care notes..."
+            ></textarea>
+            <div class="row-gap">
+              <button type="submit" class="scan-btn">Save Profile</button>
+              <button id="cancel-dog-form-btn" type="button" class="btn-secondary">Cancel</button>
+            </div>
+          </form>
+
+          <div id="dogs-list" class="stack mt-12"></div>
+        </div>
+      </section>
+
       <!-- SAFETY & SCAN -->
       <section id="view-safety" class="tab-panel" data-tab="safety">
         <div class="card scan-card">
@@ -102,7 +165,7 @@
         <div class="card">
           <h2 class="section-title">Backup &amp; Restore</h2>
           <p class="muted">
-            Logs are stored locally in this browser. Export a JSON file to keep a backup.
+            Profiles and logs are stored locally in this browser. Export a JSON file to keep a backup.
           </p>
           <div class="row-gap mt-12">
             <button id="export-btn" type="button" class="btn-secondary">Export JSON</button>
@@ -116,6 +179,7 @@
 
     <nav class="bottom-nav" aria-label="Main navigation">
       <button type="button" class="nav-btn is-active" data-target="home">Home</button>
+      <button type="button" class="nav-btn" data-target="dogs">Dogs</button>
       <button type="button" class="nav-btn" data-target="safety">Safety</button>
       <button type="button" class="nav-btn" data-target="history">History</button>
       <button type="button" class="nav-btn" data-target="backup">Backup</button>
