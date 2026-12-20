@@ -1,4 +1,4 @@
-const CACHE_NAME = "nibbl-cache-v6";
+const CACHE_NAME = "nibbl-cache-v7";
 const ASSETS = [
   "./",
   "./index.html",
