@@ -1,4 +1,4 @@
-const CACHE_NAME = "nibbl-cache-v2";
+const CACHE_NAME = "nibbl-cache-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -37,6 +37,22 @@ self.addEventListener("fetch", (event) => {
 
   // Never cache POST requests (like /scan-food)
   if (req.method !== "GET") return;
+
+  // Network-first for HTML navigations so UI/font updates land cleanly
+  if (req.mode === "navigate") {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match("./index.html")),
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(req).then((cached) => {
