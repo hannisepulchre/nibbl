@@ -1,5 +1,5 @@
 const STORAGE_KEY = "nibbl_state_v1";
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = "https://nibbl-api.onrender.com";
 
 const DOGS = [
   { id: "bailey", name: "Bailey", slots: ["morning", "noon", "evening"] },
