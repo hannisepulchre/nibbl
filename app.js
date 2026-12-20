@@ -31,6 +31,26 @@ const FOOD_TYPES = [
   { id: "skipped", label: "Skipped" },
 ];
 
+const CARE_LABELS = {
+  vaccine: "Vaccination",
+  deworming: "Deworming",
+  medication: "Medication",
+  vet: "Vet Visit",
+  bath: "Bath",
+  nails: "Nail Trim",
+  ears: "Ear Cleaning",
+  dental: "Dental Care",
+};
+
+const ACTIVITY_LABELS = {
+  walk: "Walk",
+  play: "Playtime",
+  training: "Training",
+  potty: "Potty Break",
+};
+
+const DAILY_ACTIVITY_GOAL_MIN = 30;
+
 const SAFETY_GUIDE = [
   {
     name: "Plain cooked rice",
@@ -133,6 +153,14 @@ function calcAgeLabel(birthday) {
   return rem ? `${years}y ${rem}m` : `${years}y`;
 }
 
+function daysFromToday(dateStr) {
+  if (!dateStr) return null;
+  const target = new Date(`${dateStr}T00:00:00`);
+  const today = new Date(`${getTodayStr()}T00:00:00`);
+  if (Number.isNaN(target.getTime())) return null;
+  return Math.round((target - today) / (1000 * 60 * 60 * 24));
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -141,12 +169,23 @@ function loadState() {
       return {
         logger: parsed.logger || "Me",
         dogs: Array.isArray(parsed.dogs) ? parsed.dogs : DEFAULT_DOGS,
+        careLogs: Array.isArray(parsed.careLogs) ? parsed.careLogs : [],
+        activityLogs: Array.isArray(parsed.activityLogs)
+          ? parsed.activityLogs
+          : [],
         logs: Array.isArray(parsed.logs) ? parsed.logs : [],
         water: parsed.water || {},
       };
     }
   } catch (_) {}
-  return { logger: "Me", dogs: DEFAULT_DOGS, logs: [], water: {} };
+  return {
+    logger: "Me",
+    dogs: DEFAULT_DOGS,
+    careLogs: [],
+    activityLogs: [],
+    logs: [],
+    water: {},
+  };
 }
 
 let state = loadState();
@@ -209,6 +248,56 @@ function renderHeader() {
   const summaryEl = document.getElementById("today-summary");
   if (summaryEl)
     summaryEl.textContent = `${properCount} / ${totalSlots} proper`;
+}
+
+function renderReminders() {
+  const card = document.getElementById("reminders-card");
+  const listEl = document.getElementById("reminders-list");
+  const countEl = document.getElementById("reminders-count");
+  if (!card || !listEl || !countEl) return;
+
+  const upcoming = (state.careLogs || [])
+    .filter((c) => c.nextDue)
+    .map((c) => ({ ...c, diff: daysFromToday(c.nextDue) }))
+    .filter((c) => c.diff !== null && c.diff <= 14)
+    .sort((a, b) => a.diff - b.diff);
+
+  if (!upcoming.length) {
+    card.hidden = true;
+    return;
+  }
+
+  card.hidden = false;
+  countEl.textContent = `${upcoming.length} due`;
+
+  listEl.innerHTML = upcoming
+    .map((item) => {
+      const isOverdue = item.diff < 0;
+      const isSoon = item.diff >= 0 && item.diff <= 3;
+      const rowClass = isOverdue
+        ? "reminder-overdue"
+        : isSoon
+          ? "reminder-soon"
+          : "";
+      const badgeClass = isOverdue ? "status-toxic" : "status-caution";
+      const dueText =
+        item.diff < 0
+          ? `${Math.abs(item.diff)}d overdue`
+          : item.diff === 0
+            ? "Due today"
+            : `In ${item.diff}d`;
+
+      return `
+        <div class="reminder-row ${rowClass}">
+          <div>
+            <strong>${escapeHtml(getDogName(item.dogId))} · ${escapeHtml(item.title)}</strong>
+            <div class="muted">${escapeHtml(CARE_LABELS[item.type] || item.type)} · ${escapeHtml(item.nextDue)}</div>
+          </div>
+          <span class="status-badge ${badgeClass}">${dueText}</span>
+        </div>
+      `;
+    })
+    .join("");
 }
 
 function setMealLog(dogId, slot, foodType) {
@@ -312,6 +401,111 @@ function renderWater() {
       saveState();
       renderWater();
     });
+  });
+}
+
+function renderActivityDogOptions() {
+  const select = document.getElementById("activity-dog-select");
+  if (!select) return;
+  select.innerHTML = state.dogs
+    .map(
+      (d) =>
+        `<option value="${escapeHtml(d.id)}">${escapeHtml(d.name)}</option>`,
+    )
+    .join("");
+}
+
+function renderActivities() {
+  const listEl = document.getElementById("activity-list");
+  const summaryEl = document.getElementById("activity-summary");
+  if (!listEl) return;
+
+  renderActivityDogOptions();
+
+  const today = getTodayStr();
+  const todayItems = (state.activityLogs || []).filter((a) => a.date === today);
+  const totalMin = todayItems.reduce(
+    (sum, a) => sum + Number(a.minutes || 0),
+    0,
+  );
+
+  if (summaryEl) {
+    summaryEl.textContent = `${totalMin} / ${DAILY_ACTIVITY_GOAL_MIN} min`;
+  }
+
+  const pct = Math.min(
+    100,
+    Math.round((totalMin / DAILY_ACTIVITY_GOAL_MIN) * 100),
+  );
+  const progressHtml = `
+    <div class="progress-track" aria-label="Daily activity goal progress">
+      <div class="progress-fill" style="width: ${pct}%"></div>
+    </div>
+  `;
+
+  if (!todayItems.length) {
+    listEl.innerHTML = `${progressHtml}<p class="muted">No walks or playtime logged today.</p>`;
+    return;
+  }
+
+  const rowsHtml = todayItems
+    .map(
+      (item) => `
+      <div class="slot-row">
+        <div class="row-between">
+          <strong>${escapeHtml(getDogName(item.dogId))} · ${escapeHtml(ACTIVITY_LABELS[item.type] || item.type)}</strong>
+          <button type="button" class="btn-secondary btn-compact" data-delete-activity="${escapeHtml(item.id)}">Remove</button>
+        </div>
+        <div class="profile-meta">
+          <span class="meta-chip">${escapeHtml(String(item.minutes))} min</span>
+          <span class="meta-chip">${escapeHtml(item.time || "")}</span>
+        </div>
+      </div>
+    `,
+    )
+    .join("");
+
+  listEl.innerHTML = `${progressHtml}${rowsHtml}`;
+
+  listEl.querySelectorAll("[data-delete-activity]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.deleteActivity;
+      state.activityLogs = (state.activityLogs || []).filter(
+        (a) => a.id !== id,
+      );
+      saveState();
+      renderAll();
+    });
+  });
+}
+
+function initActivityTracker() {
+  const form = document.getElementById("activity-form");
+  form?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const dogId = document.getElementById("activity-dog-select")?.value;
+    const minutes = parseInt(
+      document.getElementById("activity-duration-input")?.value,
+      10,
+    );
+    if (!dogId || !minutes || minutes < 1) return;
+
+    if (!Array.isArray(state.activityLogs)) state.activityLogs = [];
+    state.activityLogs.unshift({
+      id: `act-${Date.now().toString(36)}`,
+      date: getTodayStr(),
+      dogId,
+      type: document.getElementById("activity-type-select")?.value || "walk",
+      minutes,
+      time: new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    });
+
+    saveState();
+    form.reset();
+    renderAll();
   });
 }
 
@@ -430,6 +624,101 @@ function initDogProfiles() {
         ...payload,
       });
     }
+
+    saveState();
+    form.reset();
+    form.hidden = true;
+    renderAll();
+  });
+}
+
+function renderCareDogOptions() {
+  const select = document.getElementById("care-dog-select");
+  if (!select) return;
+  select.innerHTML = state.dogs
+    .map(
+      (d) =>
+        `<option value="${escapeHtml(d.id)}">${escapeHtml(d.name)}</option>`,
+    )
+    .join("");
+}
+
+function renderCareLogs() {
+  const listEl = document.getElementById("care-list");
+  if (!listEl) return;
+  renderCareDogOptions();
+
+  const items = state.careLogs || [];
+  if (!items.length) {
+    listEl.innerHTML = `<p class="muted">No health or grooming records yet.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = items
+    .slice(0, 30)
+    .map(
+      (item) => `
+      <div class="slot-row">
+        <div class="row-between">
+          <strong>${escapeHtml(getDogName(item.dogId))} · ${escapeHtml(item.title)}</strong>
+          <button type="button" class="btn-secondary btn-compact" data-delete-care="${escapeHtml(item.id)}">Remove</button>
+        </div>
+        <div class="profile-meta">
+          <span class="meta-chip">${escapeHtml(CARE_LABELS[item.type] || item.type)}</span>
+          ${item.date ? `<span class="meta-chip">Done: ${escapeHtml(item.date)}</span>` : ""}
+          ${item.nextDue ? `<span class="meta-chip">Due: ${escapeHtml(item.nextDue)}</span>` : ""}
+        </div>
+        ${item.notes ? `<p class="muted">${escapeHtml(item.notes)}</p>` : ""}
+      </div>
+    `,
+    )
+    .join("");
+
+  listEl.querySelectorAll("[data-delete-care]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.deleteCare;
+      state.careLogs = (state.careLogs || []).filter((c) => c.id !== id);
+      saveState();
+      renderAll();
+    });
+  });
+}
+
+function initCareTracker() {
+  const toggleBtn = document.getElementById("toggle-care-form-btn");
+  const cancelBtn = document.getElementById("cancel-care-form-btn");
+  const form = document.getElementById("care-record-form");
+
+  toggleBtn?.addEventListener("click", () => {
+    if (!form) return;
+    renderCareDogOptions();
+    document.getElementById("care-date-input").value = getTodayStr();
+    form.hidden = !form.hidden;
+  });
+
+  cancelBtn?.addEventListener("click", () => {
+    if (form) {
+      form.reset();
+      form.hidden = true;
+    }
+  });
+
+  form?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const dogId = document.getElementById("care-dog-select").value;
+    const title = document.getElementById("care-title-input").value.trim();
+    if (!dogId || !title) return;
+
+    if (!Array.isArray(state.careLogs)) state.careLogs = [];
+    state.careLogs.unshift({
+      id: `care-${Date.now().toString(36)}`,
+      dogId,
+      type: document.getElementById("care-type-select").value,
+      title,
+      date: document.getElementById("care-date-input").value || getTodayStr(),
+      nextDue: document.getElementById("care-due-input").value || "",
+      notes: document.getElementById("care-notes-input").value.trim(),
+    });
 
     saveState();
     form.reset();
@@ -748,6 +1037,10 @@ function initBackup() {
         state = {
           logger: parsed.logger || "Me",
           dogs: Array.isArray(parsed.dogs) ? parsed.dogs : DEFAULT_DOGS,
+          careLogs: Array.isArray(parsed.careLogs) ? parsed.careLogs : [],
+          activityLogs: Array.isArray(parsed.activityLogs)
+            ? parsed.activityLogs
+            : [],
           logs: parsed.logs,
           water: parsed.water || {},
         };
@@ -761,6 +1054,7 @@ function initBackup() {
   clearBtn?.addEventListener("click", () => {
     state.logs = [];
     state.water = {};
+    state.activityLogs = [];
     saveState();
     renderAll();
   });
@@ -768,9 +1062,12 @@ function initBackup() {
 
 function renderAll() {
   renderHeader();
+  renderReminders();
   renderMeals();
   renderWater();
+  renderActivities();
   renderDogs();
+  renderCareLogs();
   renderHistory();
   renderScanHistory();
 }
@@ -805,6 +1102,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   initTabs();
   initDogProfiles();
+  initCareTracker();
+  initActivityTracker();
   initBackup();
   loadSafetyGuide();
   renderSafetyList();

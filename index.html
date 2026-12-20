@@ -26,6 +26,14 @@
     <main id="app-main" class="app-main">
       <!-- HOME -->
       <section id="view-home" class="tab-panel is-active" data-tab="home">
+        <div id="reminders-card" class="card" hidden>
+          <div class="row-between">
+            <h2 class="section-title">Upcoming Reminders</h2>
+            <span id="reminders-count" class="alert-pill">0 due</span>
+          </div>
+          <div id="reminders-list" class="stack mt-12"></div>
+        </div>
+
         <div class="card">
           <div class="row-between">
             <h2 class="section-title">Daily Meals</h2>
@@ -44,9 +52,42 @@
           <h2 class="section-title">Water Bowl</h2>
           <div id="water-list" class="stack"></div>
         </div>
+
+        <div class="card">
+          <div class="row-between">
+            <h2 class="section-title">Activity &amp; Walks</h2>
+            <span id="activity-summary" class="summary-pill">0 / 30 min</span>
+          </div>
+
+          <form id="activity-form" class="stack mt-12">
+            <div class="row-gap">
+              <select id="activity-dog-select" class="input-full" aria-label="Select dog" required></select>
+              <select id="activity-type-select" class="input-full" aria-label="Activity type">
+                <option value="walk">Walk</option>
+                <option value="play">Playtime</option>
+                <option value="training">Training</option>
+                <option value="potty">Potty Break</option>
+              </select>
+            </div>
+            <div class="row-gap">
+              <input
+                id="activity-duration-input"
+                type="number"
+                min="1"
+                step="1"
+                class="input-full"
+                placeholder="Minutes (e.g., 20)"
+                required
+              />
+              <button type="submit" class="scan-btn">+ Log Activity</button>
+            </div>
+          </form>
+
+          <div id="activity-list" class="stack mt-12"></div>
+        </div>
       </section>
 
-      <!-- DOGS (Phase 1: Dynamic Profiles) -->
+      <!-- DOGS (Profiles + Health & Grooming) -->
       <section id="view-dogs" class="tab-panel" data-tab="dogs">
         <div class="card">
           <div class="row-between">
@@ -107,6 +148,68 @@
 
           <div id="dogs-list" class="stack mt-12"></div>
         </div>
+
+        <div class="card">
+          <div class="row-between">
+            <h2 class="section-title">Health &amp; Grooming</h2>
+            <button id="toggle-care-form-btn" type="button" class="chip-btn is-selected">+ Add Record</button>
+          </div>
+
+          <form id="care-record-form" class="stack mt-12" hidden>
+            <div class="row-gap">
+              <select id="care-dog-select" class="input-full" aria-label="Select dog" required></select>
+              <select id="care-type-select" class="input-full" aria-label="Care category">
+                <optgroup label="Health">
+                  <option value="vaccine">Vaccination</option>
+                  <option value="deworming">Deworming</option>
+                  <option value="medication">Medication</option>
+                  <option value="vet">Vet Visit</option>
+                </optgroup>
+                <optgroup label="Grooming">
+                  <option value="bath">Bath</option>
+                  <option value="nails">Nail Trim</option>
+                  <option value="ears">Ear Cleaning</option>
+                  <option value="dental">Dental Care</option>
+                </optgroup>
+              </select>
+            </div>
+            <input
+              id="care-title-input"
+              type="text"
+              class="input-full"
+              placeholder="Title (e.g., Anti-Rabies, Drontal, Oatmeal Bath)"
+              required
+            />
+            <div class="row-gap">
+              <input
+                id="care-date-input"
+                type="date"
+                class="input-full"
+                aria-label="Date done"
+                title="Date done"
+              />
+              <input
+                id="care-due-input"
+                type="date"
+                class="input-full"
+                aria-label="Next due date (optional)"
+                title="Next due date"
+              />
+            </div>
+            <input
+              id="care-notes-input"
+              type="text"
+              class="input-full"
+              placeholder="Notes (dosage, clinic, reaction)..."
+            />
+            <div class="row-gap">
+              <button type="submit" class="scan-btn">Save Record</button>
+              <button id="cancel-care-form-btn" type="button" class="btn-secondary">Cancel</button>
+            </div>
+          </form>
+
+          <div id="care-list" class="stack mt-12"></div>
+        </div>
       </section>
 
       <!-- SAFETY & SCAN -->
@@ -165,7 +268,7 @@
         <div class="card">
           <h2 class="section-title">Backup &amp; Restore</h2>
           <p class="muted">
-            Profiles and logs are stored locally in this browser. Export a JSON file to keep a backup.
+            Profiles, care records, activity logs, and meal logs are stored locally in this browser. Export a JSON file to keep a backup.
           </p>
           <div class="row-gap mt-12">
             <button id="export-btn" type="button" class="btn-secondary">Export JSON</button>
