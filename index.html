@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f8f6f2" />
+  <title>nibbl</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <h1>nibbl</h1>
+      <div id="today-summary" class="summary-pill">0 / 6 proper</div>
+    </header>
+
+    <main id="app-main" class="app-main">
+      <!-- HOME -->
+      <section id="view-home" class="tab-panel is-active" data-tab="home">
+        <div class="card">
+          <div class="row-between">
+            <h2 class="section-title">Daily Meals</h2>
+            <select id="logger-select" class="input-compact" aria-label="Logged by">
+              <option value="Me">Me</option>
+              <option value="Mom">Mom</option>
+              <option value="Dad">Dad</option>
+              <option value="Grandpa">Grandpa</option>
+              <option value="Sister">Sister</option>
+            </select>
+          </div>
+          <div id="meals-list" class="stack"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">Water Bowl</h2>
+          <div id="water-list" class="stack"></div>
+        </div>
+      </section>
+
+      <!-- SAFETY & SCAN -->
+      <section id="view-safety" class="tab-panel" data-tab="safety">
+        <div class="card scan-card">
+          <h2 class="section-title">Food Safety Scan</h2>
+          <label for="scan-file-input" class="scan-btn">Scan Food / Label</label>
+          <input
+            id="scan-file-input"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+          />
+          <p id="scan-status-msg" class="muted">
+            Upload a photo of food or a pouch label to check safety.
+          </p>
+          <div id="scan-result" class="scan-result" hidden></div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">Offline Safety Guide</h2>
+          <input
+            id="safety-search"
+            type="search"
+            class="input-full"
+            placeholder="Search food (e.g., onion, garlic, rice, bone)..."
+          />
+          <div id="safety-list" class="stack mt-12"></div>
+        </div>
+      </section>
+
+      <!-- HISTORY -->
+      <section id="view-history" class="tab-panel" data-tab="history">
+        <div class="card">
+          <div class="row-between">
+            <h2 class="section-title">Recent Logs</h2>
+            <span id="streak-alert" class="alert-pill" hidden></span>
+          </div>
+          <div id="history-list" class="stack"></div>
+        </div>
+      </section>
+
+      <!-- BACKUP -->
+      <section id="view-backup" class="tab-panel" data-tab="backup">
+        <div class="card">
+          <h2 class="section-title">Backup &amp; Restore</h2>
+          <p class="muted">
+            Logs are stored locally in this browser. Export a JSON file to keep a backup.
+          </p>
+          <div class="row-gap mt-12">
+            <button id="export-btn" type="button" class="btn-secondary">Export JSON</button>
+            <label for="import-file-input" class="btn-secondary">Import JSON</label>
+            <input id="import-file-input" type="file" accept="application/json" hidden />
+          </div>
+          <button id="clear-btn" type="button" class="btn-danger mt-12">Clear All Logs</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button type="button" class="nav-btn is-active" data-target="home">Home</button>
+      <button type="button" class="nav-btn" data-target="safety">Safety</button>
+      <button type="button" class="nav-btn" data-target="history">History</button>
+      <button type="button" class="nav-btn" data-target="backup">Backup</button>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
