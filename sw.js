@@ -1,10 +1,11 @@
-const CACHE_NAME = "nibbl-v1";
+const CACHE_NAME = "nibbl-cache-v2";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
   "./manifest.json",
+  "./safety-data.json",
   "./icon-192.png",
   "./icon-512.png",
 ];
@@ -22,7 +23,9 @@ self.addEventListener("activate", (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)),
+          keys
+            .filter((key) => key !== CACHE_NAME)
+            .map((key) => caches.delete(key)),
         ),
       ),
   );
@@ -30,20 +33,19 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+  const req = event.request;
 
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
+  // Never cache POST requests (like /scan-food)
+  if (req.method !== "GET") return;
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    caches.match(req).then((cached) => {
       if (cached) return cached;
-
-      return fetch(event.request).catch(() => {
-        if (event.request.destination === "image") {
-          return caches.match("./icon-192.png");
-        }
-        return new Response("", { status: 504, statusText: "Offline" });
+      return fetch(req).then((res) => {
+        if (!res || res.status !== 200 || res.type !== "basic") return res;
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+        return res;
       });
     }),
   );

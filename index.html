@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f8f6f2" />
+  <meta name="theme-color" content="#0f1115" />
   <title>nibbl</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
@@ -52,6 +52,16 @@
             capture="environment"
             hidden
           />
+
+          <div id="scan-preview-wrap" class="scan-preview-wrap" hidden>
+            <img id="scan-preview-img" class="scan-preview-img" alt="Selected food or label preview" />
+            <div class="scan-line" aria-hidden="true"></div>
+            <div class="scan-shimmer" aria-hidden="true"></div>
+            <button id="retake-scan-btn" type="button" class="btn-secondary retake-btn">
+              Retake Photo
+            </button>
+          </div>
+
           <p id="scan-status-msg" class="muted">
             Upload a photo of food or a pouch label to check safety.
           </p>

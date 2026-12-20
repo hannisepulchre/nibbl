@@ -1,0 +1,77 @@
+[
+  {
+    "name": "Plain cooked rice",
+    "status": "safe",
+    "note": "Easy on digestion in small amounts."
+  },
+  {
+    "name": "Plain boiled chicken (no bones)",
+    "status": "safe",
+    "note": "Remove skin, seasoning, and all bones."
+  },
+  {
+    "name": "Plain boiled egg",
+    "status": "safe",
+    "note": "Great occasional protein if cooked fully with no salt or oil."
+  },
+  {
+    "name": "Carrots (cooked or small raw pieces)",
+    "status": "safe",
+    "note": "Low-calorie crunchy snack; cut small to avoid choking."
+  },
+  {
+    "name": "Pumpkin / kalabasa (plain cooked)",
+    "status": "safe",
+    "note": "Good for digestion; no salt, butter, or seasoning."
+  },
+  {
+    "name": "Fish / tinapa with bones",
+    "status": "caution",
+    "note": "Choking hazard; salty or processed fish is risky."
+  },
+  {
+    "name": "Bread / biscuits",
+    "status": "caution",
+    "note": "Check for sugar, raisins, or artificial sweeteners."
+  },
+  {
+    "name": "Milk / dairy",
+    "status": "caution",
+    "note": "Many adult dogs and cats are lactose intolerant."
+  },
+  {
+    "name": "Processed meat (hotdog, ham, bacon)",
+    "status": "caution",
+    "note": "Very high in sodium, fat, and preservatives."
+  },
+  {
+    "name": "Onion & garlic",
+    "status": "toxic",
+    "note": "Damages red blood cells in dogs and cats."
+  },
+  {
+    "name": "Tomato sauce / gravy",
+    "status": "toxic",
+    "note": "May contain garlic, onion, salt, and spices."
+  },
+  {
+    "name": "Chocolate & caffeine",
+    "status": "toxic",
+    "note": "Keep strictly out of reach."
+  },
+  {
+    "name": "Grapes & raisins",
+    "status": "toxic",
+    "note": "Can cause sudden kidney failure even in small amounts."
+  },
+  {
+    "name": "Xylitol (sugar-free gum/candy/peanut butter)",
+    "status": "toxic",
+    "note": "Causes dangerous blood sugar drop and liver damage."
+  },
+  {
+    "name": "Cooked bones (chicken/pork)",
+    "status": "toxic",
+    "note": "Can splinter and cause choking or internal injury."
+  }
+]
