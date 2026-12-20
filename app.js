@@ -285,7 +285,10 @@ async function handleFoodScan(file) {
   const box = document.getElementById("scan-result");
   if (!file) return;
 
-  if (statusEl) statusEl.textContent = "Scanning image...";
+  if (statusEl) {
+    statusEl.textContent =
+      "Scanning image... (first scan may take ~30-50s if waking up)";
+  }
   if (box) box.hidden = true;
 
   const formData = new FormData();
